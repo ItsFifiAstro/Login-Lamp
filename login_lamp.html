@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Lamp</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garant:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --on: 0;
+  --bg-off: #0e1014;
+  --bg-on: #1a1d24;
+  --glow-color: rgba(255, 210, 120, var(--on));
+  --glow-spread: calc(var(--on) * 180px);
+  --lamp-glow: calc(var(--on) * 60px);
+}
+
+html, body {
+  width: 100%; height: 100%;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background-color: var(--bg-off);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  overflow: hidden;
+  position: relative;
+  cursor: default;
+}
+
+/* ── TITLE ── */
+.page-title {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Cormorant Garant', serif;
+  font-style: italic;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 400;
+  color: rgba(255,255,255,0.85);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  z-index: 10;
+}
+
+/* ── AMBIENT LIGHT RADIATE FROM LAMP ── */
+.room-glow {
+  position: absolute;
+  left: 22%;
+  top: 38%;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255,210,120,0.18) 0%,
+    rgba(255,185,80,0.08) 35%,
+    transparent 70%
+  );
+  transform: translate(-50%, -50%);
+  opacity: var(--on);
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── FLOOR REFLECTION ── */
+.floor-reflection {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 200px;
+  background: radial-gradient(ellipse 40% 100% at 22% 100%,
+    rgba(255,200,100,0.07) 0%,
+    transparent 70%
+  );
+  opacity: var(--on);
+  transition: opacity 0.8s ease;
+  pointer-events: none;
+}
+
+/* ── MAIN LAYOUT ── */
+.scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(40px, 8vw, 120px);
+  width: 100%;
+  max-width: 1000px;
+  padding: 0 40px;
+  position: relative;
+  z-index: 2;
+}
+
+/* ══ LAMP ══ */
+.lamp-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Glow halo behind lampshade */
+.lamp-halo {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 260px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse,
+    rgba(255,230,140,0.35) 0%,
+    rgba(255,200,80,0.15) 40%,
+    transparent 70%
+  );
+  opacity: var(--on);
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+  filter: blur(12px);
+}
+
+/* Downward cone of light */
+.lamp-cone {
+  position: absolute;
+  top: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 110px solid transparent;
+  border-right: 110px solid transparent;
+  border-top: 200px solid rgba(255,220,130,0.04);
+  opacity: var(--on);
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+  filter: blur(6px);
+}
+
+/* SVG lamp drawing */
+.lamp-svg {
+  width: clamp(140px, 18vw, 200px);
+  position: relative;
+  z-index: 2;
+  transition: filter 0.6s ease;
+  filter: drop-shadow(0 0 var(--lamp-glow) rgba(255,220,130,0.5));
+}
+
+/* Hanging pull cord */
+.cord {
+  position: absolute;
+  top: 145px;
+  left: calc(50% + 12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  z-index: 3;
+  cursor: pointer;
+}
+.cord-line {
+  width: 1.5px;
+  height: 50px;
+  background: linear-gradient(to bottom, rgba(200,180,150,0.6), rgba(200,180,150,0.3));
+}
+.cord-ball {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e8c87a, #c49a30);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  transition: transform 0.15s ease;
+}
+.cord-ball:hover { transform: scale(1.3); }
+.cord-ball:active { transform: scale(0.9) translateY(3px); }
+
+/* ══ LOGIN CARD ══ */
+.login-card {
+  background: rgba(255,255,255,0.045);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 20px;
+  padding: 44px 40px;
+  width: clamp(300px, 38vw, 380px);
+  box-shadow:
+    0 8px 32px rgba(0,0,0,0.4),
+    0 1px 0 rgba(255,255,255,0.06) inset,
+    0 0 60px rgba(255,200,100,calc(var(--on) * 0.06));
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition:
+    box-shadow 0.6s ease,
+    border-color 0.6s ease;
+}
+
+.login-card.active {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: all;
+}
+
+.login-card h2 {
+  font-family: 'Cormorant Garant', serif;
+  font-size: 1.9rem;
+  font-weight: 600;
+  color: rgba(255,255,255,0.92);
+  margin-bottom: 32px;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+.field {
+  margin-bottom: 18px;
+}
+
+.field label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 8px;
+}
+
+.field input {
+  width: 100%;
+  padding: 13px 16px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  color: rgba(255,255,255,0.85);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 300;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+  letter-spacing: 0.02em;
+}
+
+.field input::placeholder {
+  color: rgba(255,255,255,0.2);
+}
+
+.field input:focus {
+  border-color: rgba(255,200,100,0.5);
+  background: rgba(255,255,255,0.09);
+}
+
+.sign-in-btn {
+  width: 100%;
+  padding: 14px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #d4a831, #c49020, #e8c060, #c49020);
+  background-size: 200% 200%;
+  background-position: 0% 50%;
+  color: #1a1400;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-position 0.4s ease, transform 0.15s, box-shadow 0.3s;
+  box-shadow: 0 4px 20px rgba(196,144,32,0.3);
+}
+
+.sign-in-btn:hover {
+  background-position: 100% 50%;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 28px rgba(196,144,32,0.45);
+}
+
+.sign-in-btn:active {
+  transform: translateY(1px);
+}
+
+.card-footer {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.25);
+}
+
+.card-footer a {
+  color: rgba(255,200,100,0.6);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.card-footer a:hover { color: rgba(255,200,100,0.9); }
+
+/* ── HINT TEXT ── */
+.lamp-hint {
+  position: absolute;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.18);
+  white-space: nowrap;
+  z-index: 10;
+  transition: opacity 0.6s;
+}
+
+body[data-on="true"] .lamp-hint {
+  opacity: 0;
+}
+
+/* ── PARTICLE DUST (ambient) ── */
+.dust {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,220,140,0.6);
+  pointer-events: none;
+  opacity: 0;
+  animation: floatDust linear infinite;
+}
+
+@keyframes floatDust {
+  0%   { transform: translateY(0) translateX(0); opacity: 0; }
+  10%  { opacity: calc(var(--on) * 0.6); }
+  90%  { opacity: calc(var(--on) * 0.3); }
+  100% { transform: translateY(-120px) translateX(var(--drift)); opacity: 0; }
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width: 680px) {
+  .scene {
+    flex-direction: column;
+    gap: 32px;
+    padding: 0 20px;
+  }
+  .page-title { top: 24px; font-size: 1.8rem; }
+  .room-glow { left: 50%; top: 25%; }
+}
+</style>
+</head>
+<body>
+
+  <div class="page-title">Login Lamp</div>
+  <div class="room-glow"></div>
+  <div class="floor-reflection"></div>
+
+  <!-- Dust particles injected by JS -->
+
+  <div class="scene">
+
+    <!-- ── LAMP ── -->
+    <div class="lamp-wrap" onclick="toggleLamp()" title="Click to toggle">
+      <div class="lamp-halo"></div>
+      <div class="lamp-cone"></div>
+
+      <!-- SVG Lamp — drawn precisely like reference image -->
+      <svg class="lamp-svg" viewBox="0 0 200 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Lampshade outer -->
+        <defs>
+          <radialGradient id="shadeGrad" cx="50%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#e8e4dc"/>
+            <stop offset="60%" stop-color="#ccc8be"/>
+            <stop offset="100%" stop-color="#a8a49c"/>
+          </radialGradient>
+          <radialGradient id="glowGrad" cx="50%" cy="100%" r="60%">
+            <stop offset="0%" stop-color="#ffe890" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#ffcc50" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="lampGlow">
+            <feGaussianBlur stdDeviation="6" result="blur"/>
+            <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+          </filter>
+        </defs>
+
+        <!-- Glow under shade (visible when on) -->
+        <ellipse id="innerGlow" cx="100" cy="118" rx="52" ry="18"
+          fill="url(#glowGrad)" opacity="0" />
+
+        <!-- Lampshade body — dome shape -->
+        <path d="M 38 118 Q 40 60 100 52 Q 160 60 162 118 Z"
+          fill="url(#shadeGrad)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+
+        <!-- Shade bottom rim -->
+        <ellipse cx="100" cy="118" rx="62" ry="8"
+          fill="#b8b4aa" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/>
+
+        <!-- Shade top cap -->
+        <ellipse cx="100" cy="54" rx="16" ry="5" fill="#d0ccc4"/>
+
+        <!-- Neck -->
+        <rect x="96" y="118" width="8" height="20" rx="2" fill="#9a9690"/>
+
+        <!-- Stem -->
+        <rect x="95" y="136" width="10" height="90" rx="3"
+          fill="url(#stemGrad)"/>
+        <defs>
+          <linearGradient id="stemGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#888480"/>
+            <stop offset="40%" stop-color="#aaa8a4"/>
+            <stop offset="100%" stop-color="#787470"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Base plate -->
+        <ellipse cx="100" cy="230" rx="44" ry="7" fill="#888480"/>
+        <ellipse cx="100" cy="228" rx="44" ry="7"
+          fill="url(#baseGrad)"/>
+        <defs>
+          <linearGradient id="baseGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#aaa8a4"/>
+            <stop offset="100%" stop-color="#787470"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Base bottom -->
+        <rect x="56" y="228" width="88" height="14" rx="3"
+          fill="url(#baseGrad)"/>
+        <ellipse cx="100" cy="242" rx="44" ry="5" fill="#686460"/>
+      </svg>
+
+      <!-- Pull cord -->
+      <div class="cord" onclick="toggleLamp()">
+        <div class="cord-line"></div>
+        <div class="cord-ball"></div>
+      </div>
+    </div>
+
+    <!-- ── LOGIN CARD ── -->
+    <form id="loginForm" class="login-card" onsubmit="handleLogin(event)">
+      <h2>Welcome</h2>
+
+      <div class="field">
+        <label>Username</label>
+        <input type="text" placeholder="Enter username" autocomplete="username"/>
+      </div>
+
+      <div class="field">
+        <label>Password</label>
+        <input type="password" placeholder="••••••••" autocomplete="current-password"/>
+      </div>
+
+      <button type="submit" class="sign-in-btn">Sign In</button>
+
+      <div class="card-footer">
+        Don't have an account? <a href="#">Sign up</a>
+      </div>
+    </form>
+
+  </div>
+
+  <div class="lamp-hint">↑ &nbsp; Click the lamp to begin &nbsp; ↑</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────
+let isOn = false;
+const body = document.body;
+const root = document.documentElement;
+const loginForm = document.getElementById('loginForm');
+const innerGlow = document.getElementById('innerGlow');
+
+// ── DUST PARTICLES ────────────────────────────────
+function createDust() {
+  for (let i = 0; i < 18; i++) {
+    const dust = document.createElement('div');
+    dust.className = 'dust';
+    const size = Math.random() * 3 + 1;
+    const left = 10 + Math.random() * 28; // near lamp area
+    const delay = Math.random() * 8;
+    const duration = 4 + Math.random() * 6;
+    const drift = (Math.random() - 0.5) * 60;
+    dust.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${left}%; bottom:${20 + Math.random() * 40}%;
+      --drift:${drift}px;
+      animation-delay:${delay}s;
+      animation-duration:${duration}s;
+    `;
+    document.body.appendChild(dust);
+  }
+}
+createDust();
+
+// ── TOGGLE ────────────────────────────────────────
+function toggleLamp() {
+  isOn = !isOn;
+
+  // Update CSS variable
+  root.style.setProperty('--on', isOn ? 1 : 0);
+  body.setAttribute('data-on', isOn);
+
+  if (isOn) {
+    // Turn ON
+    gsap.to(body, { backgroundColor: '#1a1d24', duration: 0.7, ease: 'power2.out' });
+    gsap.to(innerGlow, { opacity: 0.85, duration: 0.5, ease: 'power2.out' });
+
+    // Animate card in
+    loginForm.classList.add('active');
+    gsap.fromTo(loginForm,
+      { opacity: 0, y: 20, scale: 0.97 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'power3.out', delay: 0.15 }
+    );
+
+    // Cord pull animation
+    gsap.to('.cord-ball', { y: 6, duration: 0.1, yoyo: true, repeat: 3, ease: 'power1.inOut' });
+
+  } else {
+    // Turn OFF
+    gsap.to(body, { backgroundColor: '#0e1014', duration: 0.8, ease: 'power2.inOut' });
+    gsap.to(innerGlow, { opacity: 0, duration: 0.4 });
+
+    // Animate card out
+    gsap.to(loginForm, {
+      opacity: 0, y: 12, scale: 0.97,
+      duration: 0.35, ease: 'power2.in',
+      onComplete: () => loginForm.classList.remove('active')
+    });
+
+    // Cord pull animation
+    gsap.to('.cord-ball', { y: 6, duration: 0.1, yoyo: true, repeat: 3, ease: 'power1.inOut' });
+  }
+}
+
+// ── LOGIN HANDLER ─────────────────────────────────
+function handleLogin(e) {
+  e.preventDefault();
+  const btn = loginForm.querySelector('.sign-in-btn');
+  const original = btn.textContent;
+  btn.textContent = 'Signing in...';
+  btn.style.opacity = '0.7';
+  setTimeout(() => {
+    btn.textContent = '✓ Welcome';
+    btn.style.background = 'linear-gradient(135deg,#4a9a6a,#3a8a5a)';
+    btn.style.color = '#fff';
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.style.background = '';
+      btn.style.color = '';
+      btn.style.opacity = '';
+    }, 2000);
+  }, 1200);
+}
+
+// ── LAMP HOVER GLOW ───────────────────────────────
+document.querySelector('.lamp-wrap').addEventListener('mouseenter', () => {
+  if (!isOn) {
+    gsap.to('.lamp-svg', { filter: 'drop-shadow(0 0 12px rgba(255,220,130,0.2))', duration: 0.3 });
+  }
+});
+document.querySelector('.lamp-wrap').addEventListener('mouseleave', () => {
+  if (!isOn) {
+    gsap.to('.lamp-svg', { filter: 'drop-shadow(0 0 0px rgba(255,220,130,0))', duration: 0.3 });
+  }
+});
+</script>
+</body>
+</html>
